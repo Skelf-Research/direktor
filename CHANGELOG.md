@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Six-stage text-to-video pipeline: script generation, audio synthesis, transcript, image prompts, image generation and video composition.
+- Checkpointed stages, so a run can resume from a failed stage or continue after intermediate outputs are edited.
+- `direktor` CLI and Python API, with options for output directory, keyword overlays and running up to a chosen stage.
+- S3-compatible storage settings and model configuration through environment variables.
+- Dockerfile and `docker-compose.yml` for running tests and lint in a container.
+- Documentation site under `documentation/`.
+
+[Unreleased]: https://github.com/Skelf-Research/direktor/commits/main

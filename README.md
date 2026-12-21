@@ -174,6 +174,12 @@ docker compose up direktor-lint --build --abort-on-container-exit
 
 Full documentation: [docs.skelfresearch.com/direktor](https://docs.skelfresearch.com/direktor)
 
+## Releasing
+
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [X.Y.Z] - YYYY-MM-DD` heading and set the same version in `pyproject.toml`.
+2. Commit, then tag and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. The Release workflow creates the GitHub Release with that changelog section as its notes. It fails if the section is missing.
+
 ## License
 
 MIT
