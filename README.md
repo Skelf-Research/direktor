@@ -194,4 +194,4 @@ MIT
 
 **Related projects:** [anouk](https://anouk.skelfresearch.com) (AI browser extensions), [promptel](https://promptel.skelfresearch.com) (declarative prompt DSL), [blogus](https://blogus.skelfresearch.com) (package.lock for prompts)
 
-<sub>Released under MIT / Apache-2.0. © Skelf Research Limited.</sub>
+<sub>Released under the MIT License. © Skelf Research Limited.</sub>
