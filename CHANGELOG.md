@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `--keywords-file` reports file and entry problems as clear errors instead of tracebacks (#14).
+
 ### Added
 
 - Six-stage text-to-video pipeline: script generation, audio synthesis, transcript, image prompts, image generation and video composition.
