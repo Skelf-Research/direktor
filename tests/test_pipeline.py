@@ -13,6 +13,14 @@ import pytest
 from direktor.core.pipeline import main as run_pipeline
 
 
+@pytest.fixture(autouse=True)
+def ffmpeg_available(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Media commands are mocked, so host FFmpeg installation is irrelevant."""
+    monkeypatch.setattr(
+        "direktor.core.pipeline.shutil.which", MagicMock(return_value="/fake/ffmpeg")
+    )
+
+
 def _fake_openai_client(content: str) -> MagicMock:
     """Build a mock OpenAI client that returns the given content."""
     client = MagicMock()
@@ -161,3 +169,47 @@ def test_pipeline_configuration_error(
     assert not result.success
     assert result.error is not None
     assert "Configuration error" in result.error
+
+
+@pytest.mark.parametrize("stage", [2, 3, 4, 5, 6])
+def test_missing_ffmpeg_stops_before_paid_stages(
+    env_vars: dict[str, str],
+    sample_input: Path,
+    tmp_path: Path,
+    stage: int,
+) -> None:
+    work = tmp_path / "not-created"
+    with (
+        patch("direktor.core.pipeline.shutil.which", return_value=None),
+        patch("direktor.core.pipeline.optimize_content") as optimize,
+        patch("direktor.core.pipeline.generate_podcast_script") as script,
+        patch("direktor.core.pipeline.generate_audio") as audio,
+        patch("direktor.core.settings.OpenAI") as openai,
+    ):
+        result = run_pipeline(sample_input, stage=stage, temp_dir=work)
+    assert result.error and "ffmpeg" in result.error
+    assert "https://ffmpeg.org/download.html" in result.error
+    assert result.stages_completed == []
+    assert not work.exists()
+    optimize.assert_not_called()
+    script.assert_not_called()
+    audio.assert_not_called()
+    openai.assert_not_called()
+
+
+def test_script_only_does_not_require_ffmpeg(
+    env_vars: dict[str, str],
+    sample_input: Path,
+    tmp_path: Path,
+) -> None:
+    with (
+        patch("direktor.core.pipeline.shutil.which", return_value=None) as which,
+        patch("direktor.core.pipeline.generate_podcast_script") as script,
+    ):
+        result = run_pipeline(
+            sample_input, stage=1, temp_dir=tmp_path / "work", optimize=False
+        )
+    assert result.error is None
+    assert result.stages_completed == ["script"]
+    script.assert_called_once()
+    which.assert_not_called()

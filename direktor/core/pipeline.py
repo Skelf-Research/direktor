@@ -97,6 +97,11 @@ def main(
     """
     try:
         validate_env_vars()
+        if stage >= 2 and shutil.which("ffmpeg") is None:
+            raise ValueError(
+                "ffmpeg was not found on PATH. "
+                "Install it (https://ffmpeg.org/download.html) and try again."
+            )
     except (OSError, ValueError) as e:
         return PipelineResult(error=f"Configuration error: {e}")
 

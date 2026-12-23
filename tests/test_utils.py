@@ -93,3 +93,8 @@ def test_download_file(env_vars: dict[str, str], tmp_path: Path) -> None:
 
     assert result == local_file
     assert local_file.read_bytes() == b"data01"
+
+
+def test_run_subprocess_missing_program() -> None:
+    with pytest.raises(RuntimeError, match="definitely-not-a-program"):
+        utils.run_subprocess(["definitely-not-a-program"])
