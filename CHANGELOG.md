@@ -16,4 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dockerfile and `docker-compose.yml` for running tests and lint in a container.
 - Documentation site under `documentation/`.
 
+### Fixed
+
+- Keyword overlays containing `:`, `,`, `%` or `\` no longer break the FFmpeg filter (#13).
+
 [Unreleased]: https://github.com/Skelf-Research/direktor/commits/main

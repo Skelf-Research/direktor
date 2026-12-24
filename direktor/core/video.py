@@ -66,19 +66,54 @@ def _build_concat_file(
     concat_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _escape_filter_path(path: Path) -> str:
+    """Escape a path for use as an FFmpeg filter option value.
+
+    Filter option values pass through two parsing levels (the filtergraph
+    parser, then the filter's own option parser), so ``\\``, ``'`` and ``:``
+    need heavier escaping than the filtergraph separators ``,``, ``;``,
+    ``[`` and ``]``. This keeps paths such as
+    ``C:\\fonts\\mexcellent_3d.ttf`` intact.
+    """
+    replacements = {
+        "\\": "\\\\" * 2,
+        "'": "\\\\" + "\\'",
+        ":": "\\\\:",
+        ",": "\\,",
+        ";": "\\;",
+        "[": "\\[",
+        "]": "\\]",
+    }
+    return "".join(replacements.get(char, char) for char in str(path))
+
+
 def _build_drawtext_filter(
-    keywords: Sequence[tuple[str, float, float]], font_path: Path
-) -> str:
-    """Build an FFmpeg drawtext filter string from keyword tuples."""
+    keywords: Sequence[tuple[str, float, float]], font_path: Path, text_dir: Path
+) -> tuple[str, list[Path]]:
+    """Build an FFmpeg drawtext filter string from keyword tuples.
+
+    Each keyword is written to a small text file and referenced with
+    ``textfile=`` (with ``expansion=none``), so characters such as ``:``,
+    ``,``, ``%``, ``\\``, ``;`` and ``'`` in the keyword render as written
+    instead of being parsed as filtergraph syntax or text expansion.
+
+    Returns the filter string and the text files created, which the caller
+    should remove once FFmpeg has run.
+    """
     filters: list[str] = []
-    for keyword, start_time, end_time in keywords:
-        escaped = keyword.replace("'", "\\'")
+    text_files: list[Path] = []
+    for index, (keyword, start_time, end_time) in enumerate(keywords):
+        text_file = text_dir / f"drawtext_keyword_{index}.txt"
+        text_file.write_text(keyword, encoding="utf-8")
+        text_files.append(text_file)
         filters.append(
-            f"drawtext=fontfile={font_path}:fontsize=24:fontcolor=white:"
+            f"drawtext=fontfile={_escape_filter_path(font_path)}:"
+            f"fontsize=24:fontcolor=white:"
             f"box=1:boxcolor=black@0.5:boxborderw=5:x=(w-tw)/2:y=h-th-20:"
-            f"text='{escaped}':enable='between(t,{start_time},{end_time})'"
+            f"expansion=none:textfile={_escape_filter_path(text_file)}:"
+            f"enable='between(t,{start_time},{end_time})'"
         )
-    return ",".join(filters)
+    return ",".join(filters), text_files
 
 
 def create_video(
@@ -121,6 +156,7 @@ def create_video(
     png_images = [_convert_to_png(Path(img), temp_path) for img in image_files]
     concat_file = temp_path / "concat.txt"
     temp_video = temp_path / "temp_video.mp4"
+    keyword_files: list[Path] = []
 
     try:
         _build_concat_file(png_images, image_prompts, concat_file)
@@ -145,7 +181,9 @@ def create_video(
             cwd=temp_path,
         )
 
-        drawtext_filter = _build_drawtext_filter(keywords or [], Path(FONT_PATH))
+        drawtext_filter, keyword_files = _build_drawtext_filter(
+            keywords or [], Path(FONT_PATH), temp_path
+        )
         output_command = [
             "ffmpeg",
             "-i",
@@ -164,7 +202,7 @@ def create_video(
     except Exception as e:
         raise VideoCreationError(f"Video creation failed: {e}") from e
     finally:
-        for path in [concat_file, temp_video]:
+        for path in [concat_file, temp_video, *keyword_files]:
             try:
                 path.unlink()
             except OSError:
