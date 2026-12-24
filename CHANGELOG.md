@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `--no-resume` now regenerates images and the final video instead of reusing existing files (#17).
+
 ### Added
 
 - Six-stage text-to-video pipeline: script generation, audio synthesis, transcript, image prompts, image generation and video composition.

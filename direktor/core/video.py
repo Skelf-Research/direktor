@@ -87,6 +87,7 @@ def create_video(
     image_prompts: Sequence[dict[str, Any]],
     temp_dir: str | os.PathLike[str],
     keywords: Sequence[tuple[str, float, float]] | None = None,
+    overwrite: bool = False,
 ) -> Path:
     """Create a video from audio and images with optional keyword overlays.
 
@@ -97,6 +98,9 @@ def create_video(
         temp_dir: Temporary directory for intermediate files.
         keywords: Optional sequence of ``(keyword, start_time, end_time)``
             tuples for overlays.
+        overwrite: Re-render even if ``output.mp4`` already exists instead
+            of returning it (used when the pipeline runs with
+            ``resume=False``).
 
     Returns:
         Path to the output video file.
@@ -108,7 +112,7 @@ def create_video(
     audio_path = Path(audio_file)
     output_file = temp_path / "output.mp4"
 
-    if output_file.exists():
+    if output_file.exists() and not overwrite:
         logger.info("Video already exists: %s", output_file)
         return output_file
 
@@ -128,6 +132,7 @@ def create_video(
         run_subprocess(
             [
                 "ffmpeg",
+                "-y",
                 "-f",
                 "concat",
                 "-safe",
@@ -148,6 +153,7 @@ def create_video(
         drawtext_filter = _build_drawtext_filter(keywords or [], Path(FONT_PATH))
         output_command = [
             "ffmpeg",
+            "-y",
             "-i",
             str(temp_video),
             "-i",
