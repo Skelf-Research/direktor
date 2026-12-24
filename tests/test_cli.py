@@ -115,3 +115,40 @@ def test_cli_stage_option(
     assert exit_code == 0
     assert mock_pipeline.call_args.kwargs["stage"] == 1
     assert mock_pipeline.call_args.kwargs["resume"] is False
+
+
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        (None, "--keywords-file"),
+        ("{bad", "--keywords-file"),
+        ("{}", "list"),
+        ('[{"keyword": "AI", "start": 0, "end": 5}]', "entry 1"),
+        ('[["AI", 0]]', "entry 1"),
+        ('[["AI", "abc", 5]]', "entry 1"),
+        ('[["AI", 5, 5]]', "entry 1"),
+        ('[["AI", 6, 5]]', "entry 1"),
+        ('[["AI", 0, "Infinity"]]', "entry 1"),
+        ('[["AI", true, 5]]', "entry 1"),
+        ('[["ok", 0, 1], ["bad", 0]]', "entry 2"),
+    ],
+)
+def test_cli_invalid_keyword_file(
+    content: str | None,
+    message: str,
+    sample_input: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = tmp_path / "keywords.json"
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
+    with patch("direktor.cli.run_pipeline") as pipeline:
+        assert main([str(sample_input), "--keywords-file", str(path)]) == 1
+    pipeline.assert_not_called()
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("Error: --keywords-file ")
+    assert str(path) in captured.err
+    assert message in captured.err
+    assert "Traceback" not in captured.err

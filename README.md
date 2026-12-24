@@ -66,7 +66,10 @@ direktor input.txt --output ./videos --keywords-file keywords.json
 direktor input.txt --no-optimize --temp-dir /tmp/direktor --clean
 ```
 
-See `direktor --help` for all options.
+See `direktor --help` for all options. A keywords file must be a JSON list of
+`[keyword, start, end]` entries, with finite numeric times and `start < end`.
+Invalid files are reported before the pipeline starts, with the filename and
+entry number where applicable.
 
 ### Python API
 
