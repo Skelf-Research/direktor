@@ -5,6 +5,7 @@ Tests for the Pydantic Settings configuration.
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 
@@ -68,3 +69,27 @@ def test_replicate_token_propagated_to_env(monkeypatch: pytest.MonkeyPatch) -> N
     reset_settings()
     settings = get_settings()
     assert os.environ.get("REPLICATE_API_TOKEN") == settings.replicate_api_token
+
+
+def test_missing_settings_error_lists_variables(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Missing settings should not expose a Pydantic validation dump."""
+    for name in (
+        "REPLICATE_API_TOKEN",
+        "OPENAI_API_KEY",
+        "DISTIL_MODEL",
+        "BARK_MODEL",
+        "FLUX_MODEL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.chdir(tmp_path)
+    reset_settings()
+
+    with pytest.raises(ValueError) as excinfo:
+        get_settings()
+
+    message = str(excinfo.value)
+    assert "REPLICATE_API_TOKEN" in message
+    assert "DISTIL_MODEL" in message
+    assert "pydantic" not in message.lower()
