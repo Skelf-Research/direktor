@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from direktor.core.pipeline import PipelineResult
+from direktor.core.pipeline import PipelineResult, _collect_image_files
 from direktor.core.pipeline import main as run_pipeline
 
 
@@ -201,6 +201,20 @@ def test_pipeline_configuration_error(
     assert not result.success
     assert result.error is not None
     assert "Configuration error" in result.error
+
+
+def test_collect_image_files_orders_more_than_ten_images(tmp_path: Path) -> None:
+    """Images sort by numeric suffix, so image_10 follows image_9."""
+    image_dir = tmp_path / "images"
+    image_dir.mkdir()
+    for index in reversed(range(12)):
+        (image_dir / f"image_{index}.webp").write_bytes(b"fake image")
+
+    image_files = _collect_image_files(image_dir)
+
+    assert [path.name for path in image_files] == [
+        f"image_{index}.webp" for index in range(12)
+    ]
 
 
 @pytest.mark.parametrize("stage", [2, 3, 4, 5, 6])

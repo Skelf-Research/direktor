@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Images stay in order in videos with more than 10 images (#11).
 - Running without `--output` no longer fails at stage 6 with "are the same file" (#10).
 
 [Unreleased]: https://github.com/Skelf-Research/direktor/commits/main

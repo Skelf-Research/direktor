@@ -7,6 +7,7 @@ This module coordinates all stages of the video generation pipeline.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -52,6 +53,30 @@ def _notify(callback: ProgressCallback | None, message: str, stage: int) -> None
     logger.info("Stage %d: %s", stage, message)
     if callback is not None:
         callback(message, stage)
+
+
+def _natural_sort_key(path: Path) -> tuple[tuple[int, int, str], ...]:
+    """Return a sort key that orders embedded numbers by value.
+
+    Plain text ordering puts ``image_10.webp`` before ``image_2.webp``;
+    comparing each run of digits as an integer keeps image ``i`` paired
+    with prompt ``i`` once there are more than 10 images. The full name
+    breaks ties (for example ``image_01.webp`` versus ``image_1.webp``)
+    so the order is deterministic.
+    """
+    parts = tuple(
+        (0, int(chunk), "") if chunk.isdigit() else (1, 0, chunk)
+        for chunk in re.split(r"(\d+)", path.name)
+    )
+    return (*parts, (1, 0, path.name))
+
+
+def _collect_image_files(image_dir: Path) -> list[Path]:
+    """Collect generated images in numeric (natural) order."""
+    return sorted(
+        (path for path in image_dir.glob("*.webp") if path.is_file()),
+        key=_natural_sort_key,
+    )
 
 
 def main(
@@ -189,9 +214,7 @@ def main(
             else:
                 with prompts_file.open(encoding="utf-8") as f:
                     image_prompts = json.load(f)
-                image_files = sorted(
-                    [path for path in image_dir.glob("*.webp") if path.is_file()]
-                )
+                image_files = _collect_image_files(image_dir)
                 overlay_keywords = keywords or DEFAULT_KEYWORDS
                 output_file = create_video(
                     audio_file,
