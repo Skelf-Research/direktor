@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Missing settings are reported as a short list of variable names instead of a Pydantic validation dump (#18).
+- `--keywords-file` reports file and entry problems as clear errors instead of tracebacks (#14).
+- Missing FFmpeg is reported before any API call, with install instructions (#15).
+
 ### Added
 
 - Six-stage text-to-video pipeline: script generation, audio synthesis, transcript, image prompts, image generation and video composition.
@@ -19,5 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Images stay in order in videos with more than 10 images (#11).
+- Running without `--output` no longer fails at stage 6 with "are the same file" (#10).
 
 [Unreleased]: https://github.com/Skelf-Research/direktor/commits/main

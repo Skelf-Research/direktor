@@ -11,7 +11,16 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from direktor.core.pipeline import _collect_image_files
+from direktor.core.pipeline import PipelineResult
 from direktor.core.pipeline import main as run_pipeline
+
+
+@pytest.fixture(autouse=True)
+def ffmpeg_available(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Media commands are mocked, so host FFmpeg installation is irrelevant."""
+    monkeypatch.setattr(
+        "direktor.core.pipeline.shutil.which", MagicMock(return_value="/fake/ffmpeg")
+    )
 
 
 def _fake_openai_client(content: str) -> MagicMock:
@@ -46,11 +55,12 @@ def _fake_requests_get(url: str, **kwargs: Any) -> Any:
     return response
 
 
-def test_full_pipeline(
+def _run_full_pipeline(
     env_vars: dict[str, str],
     sample_input: Path,
     tmp_path: Path,
-) -> None:
+    output_dir: Path | None,
+) -> PipelineResult:
     """Run the full pipeline with all external APIs mocked."""
     openai_client = _fake_openai_client(
         "RoboGPT enables natural language interaction with robots."
@@ -100,16 +110,46 @@ def test_full_pipeline(
         patch("direktor.core.transcript.run_subprocess", side_effect=_subprocess),
         patch("direktor.core.video.run_subprocess", side_effect=_subprocess),
     ):
-        result = run_pipeline(
+        return run_pipeline(
             sample_input,
             stage=6,
-            output_dir=tmp_path / "output",
+            output_dir=output_dir,
             temp_dir=tmp_path / "work",
             optimize=False,
         )
 
+
+def test_full_pipeline(
+    env_vars: dict[str, str],
+    sample_input: Path,
+    tmp_path: Path,
+) -> None:
+    """Run the full pipeline with an explicit output directory."""
+    result = _run_full_pipeline(
+        env_vars, sample_input, tmp_path, output_dir=tmp_path / "output"
+    )
+
     assert result.success
     assert result.output_file is not None
+    assert result.output_file.exists()
+    assert "video" in result.stages_completed
+
+
+def test_full_pipeline_without_output_dir(
+    env_vars: dict[str, str],
+    sample_input: Path,
+    tmp_path: Path,
+) -> None:
+    """Without an output directory, the video stays in the working dir.
+
+    Regression test: the default output path is the file ``create_video``
+    already wrote, so copying it onto itself raised ``SameFileError``.
+    """
+    result = _run_full_pipeline(env_vars, sample_input, tmp_path, output_dir=None)
+
+    assert result.success, result.error
+    assert result.output_file is not None
+    assert result.output_file == tmp_path / "work" / "output.mp4"
     assert result.output_file.exists()
     assert "video" in result.stages_completed
 
@@ -176,3 +216,47 @@ def test_collect_image_files_orders_more_than_ten_images(tmp_path: Path) -> None
     assert [path.name for path in image_files] == [
         f"image_{index}.webp" for index in range(12)
     ]
+
+
+@pytest.mark.parametrize("stage", [2, 3, 4, 5, 6])
+def test_missing_ffmpeg_stops_before_paid_stages(
+    env_vars: dict[str, str],
+    sample_input: Path,
+    tmp_path: Path,
+    stage: int,
+) -> None:
+    work = tmp_path / "not-created"
+    with (
+        patch("direktor.core.pipeline.shutil.which", return_value=None),
+        patch("direktor.core.pipeline.optimize_content") as optimize,
+        patch("direktor.core.pipeline.generate_podcast_script") as script,
+        patch("direktor.core.pipeline.generate_audio") as audio,
+        patch("direktor.core.settings.OpenAI") as openai,
+    ):
+        result = run_pipeline(sample_input, stage=stage, temp_dir=work)
+    assert result.error and "ffmpeg" in result.error
+    assert "https://ffmpeg.org/download.html" in result.error
+    assert result.stages_completed == []
+    assert not work.exists()
+    optimize.assert_not_called()
+    script.assert_not_called()
+    audio.assert_not_called()
+    openai.assert_not_called()
+
+
+def test_script_only_does_not_require_ffmpeg(
+    env_vars: dict[str, str],
+    sample_input: Path,
+    tmp_path: Path,
+) -> None:
+    with (
+        patch("direktor.core.pipeline.shutil.which", return_value=None) as which,
+        patch("direktor.core.pipeline.generate_podcast_script") as script,
+    ):
+        result = run_pipeline(
+            sample_input, stage=1, temp_dir=tmp_path / "work", optimize=False
+        )
+    assert result.error is None
+    assert result.stages_completed == ["script"]
+    script.assert_called_once()
+    which.assert_not_called()

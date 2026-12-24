@@ -122,6 +122,11 @@ def main(
     """
     try:
         validate_env_vars()
+        if stage >= 2 and shutil.which("ffmpeg") is None:
+            raise ValueError(
+                "ffmpeg was not found on PATH. "
+                "Install it (https://ffmpeg.org/download.html) and try again."
+            )
     except (OSError, ValueError) as e:
         return PipelineResult(error=f"Configuration error: {e}")
 
@@ -218,7 +223,8 @@ def main(
                     working_dir,
                     overlay_keywords,
                 )
-                shutil.copy2(output_file, final_output)
+                if output_file.resolve() != final_output.resolve():
+                    shutil.copy2(output_file, final_output)
             stages_completed.append("video")
             return PipelineResult(
                 output_file=final_output,
