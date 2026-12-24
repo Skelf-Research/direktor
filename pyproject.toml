@@ -3,7 +3,7 @@ name = "direktor"
 version = "0.1.0"
 description = "Transform text content into engaging podcast-style videos with synchronized visuals"
 authors = [
-    {name = "Dipankar Sarkar", email = "me@dipankar.name"}
+    {name = "Dipankar Sarkar", email = "25072+dipankar@users.noreply.github.com"}
 ]
 readme = "README.md"
 license = {text = "MIT"}

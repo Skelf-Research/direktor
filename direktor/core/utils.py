@@ -275,6 +275,8 @@ def run_subprocess(
             timeout=timeout,
             **kwargs,
         )
+    except FileNotFoundError as e:
+        raise RuntimeError(f"Could not start program {command[0]!r}: {e}") from e
     except subprocess.CalledProcessError as e:
         logger.error("Subprocess failed: %s", e)
         logger.error("stdout: %s", e.stdout)

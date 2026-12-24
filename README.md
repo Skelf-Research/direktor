@@ -31,7 +31,9 @@ uv add direktor
 ## Requirements
 
 - Python 3.11+
-- FFmpeg
+- [FFmpeg](https://ffmpeg.org/download.html), available on `PATH`. The pipeline checks
+  for it before any paid API calls when stage 2 or later is requested. Stage 1
+  (script generation only) does not require FFmpeg.
 - API keys: OpenAI, Replicate
 - S3-compatible storage (Cloudflare R2 recommended)
 
