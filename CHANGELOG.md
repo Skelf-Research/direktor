@@ -16,4 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dockerfile and `docker-compose.yml` for running tests and lint in a container.
 - Documentation site under `documentation/`.
 
+### Fixed
+
+- Running without `--output` no longer fails at stage 6 with "are the same file" (#10).
+
 [Unreleased]: https://github.com/Skelf-Research/direktor/commits/main
