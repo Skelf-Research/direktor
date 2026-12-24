@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Missing settings are reported as a short list of variable names instead of a Pydantic validation dump (#18).
+
 ### Added
 
 - Six-stage text-to-video pipeline: script generation, audio synthesis, transcript, image prompts, image generation and video composition.
