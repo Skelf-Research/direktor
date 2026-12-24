@@ -10,8 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from direktor.core.pipeline import _collect_image_files
-from direktor.core.pipeline import PipelineResult
+from direktor.core.pipeline import PipelineResult, _collect_image_files
 from direktor.core.pipeline import main as run_pipeline
 
 
