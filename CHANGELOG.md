@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Missing settings are reported as a short list of variable names instead of a Pydantic validation dump (#18).
+- `--keywords-file` reports file and entry problems as clear errors instead of tracebacks (#14).
+- Missing FFmpeg is reported before any API call, with install instructions (#15).
 
 ### Added
 
@@ -19,5 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - S3-compatible storage settings and model configuration through environment variables.
 - Dockerfile and `docker-compose.yml` for running tests and lint in a container.
 - Documentation site under `documentation/`.
+
+### Fixed
+
+- Running without `--output` no longer fails at stage 6 with "are the same file" (#10).
 
 [Unreleased]: https://github.com/Skelf-Research/direktor/commits/main
