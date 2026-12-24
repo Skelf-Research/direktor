@@ -200,7 +200,8 @@ def main(
                     working_dir,
                     overlay_keywords,
                 )
-                shutil.copy2(output_file, final_output)
+                if output_file.resolve() != final_output.resolve():
+                    shutil.copy2(output_file, final_output)
             stages_completed.append("video")
             return PipelineResult(
                 output_file=final_output,

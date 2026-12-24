@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from direktor.core.pipeline import PipelineResult
 from direktor.core.pipeline import main as run_pipeline
 
 
@@ -53,11 +54,12 @@ def _fake_requests_get(url: str, **kwargs: Any) -> Any:
     return response
 
 
-def test_full_pipeline(
+def _run_full_pipeline(
     env_vars: dict[str, str],
     sample_input: Path,
     tmp_path: Path,
-) -> None:
+    output_dir: Path | None,
+) -> PipelineResult:
     """Run the full pipeline with all external APIs mocked."""
     openai_client = _fake_openai_client(
         "RoboGPT enables natural language interaction with robots."
@@ -107,16 +109,46 @@ def test_full_pipeline(
         patch("direktor.core.transcript.run_subprocess", side_effect=_subprocess),
         patch("direktor.core.video.run_subprocess", side_effect=_subprocess),
     ):
-        result = run_pipeline(
+        return run_pipeline(
             sample_input,
             stage=6,
-            output_dir=tmp_path / "output",
+            output_dir=output_dir,
             temp_dir=tmp_path / "work",
             optimize=False,
         )
 
+
+def test_full_pipeline(
+    env_vars: dict[str, str],
+    sample_input: Path,
+    tmp_path: Path,
+) -> None:
+    """Run the full pipeline with an explicit output directory."""
+    result = _run_full_pipeline(
+        env_vars, sample_input, tmp_path, output_dir=tmp_path / "output"
+    )
+
     assert result.success
     assert result.output_file is not None
+    assert result.output_file.exists()
+    assert "video" in result.stages_completed
+
+
+def test_full_pipeline_without_output_dir(
+    env_vars: dict[str, str],
+    sample_input: Path,
+    tmp_path: Path,
+) -> None:
+    """Without an output directory, the video stays in the working dir.
+
+    Regression test: the default output path is the file ``create_video``
+    already wrote, so copying it onto itself raised ``SameFileError``.
+    """
+    result = _run_full_pipeline(env_vars, sample_input, tmp_path, output_dir=None)
+
+    assert result.success, result.error
+    assert result.output_file is not None
+    assert result.output_file == tmp_path / "work" / "output.mp4"
     assert result.output_file.exists()
     assert "video" in result.stages_completed
 
