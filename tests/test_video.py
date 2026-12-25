@@ -22,9 +22,7 @@ def test_build_drawtext_filter_special_characters(tmp_path: Path) -> None:
     ]
     font_path = Path(r"C:\fonts\mexcellent_3d.ttf")
 
-    filter_string, text_files = _build_drawtext_filter(
-        keywords, font_path, tmp_path
-    )
+    filter_string, text_files = _build_drawtext_filter(keywords, font_path, tmp_path)
 
     expected = ",".join(
         "drawtext=fontfile="
@@ -43,9 +41,7 @@ def test_build_drawtext_filter_special_characters(tmp_path: Path) -> None:
 
 def test_build_drawtext_filter_no_keywords(tmp_path: Path) -> None:
     """No keywords means no filter and no text files."""
-    filter_string, text_files = _build_drawtext_filter(
-        [], Path("font.ttf"), tmp_path
-    )
+    filter_string, text_files = _build_drawtext_filter([], Path("font.ttf"), tmp_path)
 
     assert filter_string == ""
     assert text_files == []
