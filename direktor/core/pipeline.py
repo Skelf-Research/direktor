@@ -202,7 +202,7 @@ def main(
             else:
                 with prompts_file.open(encoding="utf-8") as f:
                     image_prompts = json.load(f)
-                generate_images(image_prompts, working_dir)
+                generate_images(image_prompts, working_dir, overwrite=not resume)
             stages_completed.append("images")
 
         # Stage 6: Create video
@@ -222,6 +222,7 @@ def main(
                     image_prompts,
                     working_dir,
                     overlay_keywords,
+                    overwrite=not resume,
                 )
                 if output_file.resolve() != final_output.resolve():
                     shutil.copy2(output_file, final_output)
