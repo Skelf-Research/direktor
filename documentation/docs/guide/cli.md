@@ -21,7 +21,7 @@ direktor <input_file> [options]
 | `--stage` | `6` | Stage to run up to (1-6) |
 | `--output`, `-o` | temp dir | Directory for the final `output.mp4` |
 | `--temp-dir` | `temp/<hash>` | Temporary working directory |
-| `--keywords-file` | - | JSON file with keyword overlays |
+| `--keywords-file` | No overlays | JSON file with keyword overlays |
 | `--resume` / `--no-resume` | `True` | Skip stages whose outputs already exist |
 | `--clean` | `False` | Remove the temporary directory before starting |
 | `--no-optimize` | `False` | Skip narrative content optimization |
@@ -66,6 +66,9 @@ direktor article.txt --stage 6
 ```
 
 ### Custom Output and Keyword Overlays
+
+Keyword overlays are off by default. Pass `--keywords-file` to add them.
+A file containing an empty list (`[]`) leaves overlays off.
 
 ```bash
 # Write final video to a specific directory
