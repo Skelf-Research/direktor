@@ -26,7 +26,9 @@ def test_generate_images_overwrite_regenerates_existing(tmp_path: Path) -> None:
     (image_dir / "image_0.webp").write_bytes(b"old")
 
     with (
-        patch.object(images, "run_replicate_model", return_value="https://x/img.webp") as run_model,
+        patch.object(
+            images, "run_replicate_model", return_value="https://x/img.webp"
+        ) as run_model,
         patch.object(images, "download_file") as download,
         patch.object(images, "get_settings", return_value=MagicMock(flux_model="flux")),
     ):
