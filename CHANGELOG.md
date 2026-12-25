@@ -12,7 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Missing settings are reported as a short list of variable names instead of a Pydantic validation dump (#18).
 - `--keywords-file` reports file and entry problems as clear errors instead of tracebacks (#14).
 - Missing FFmpeg is reported before any API call, with install instructions (#15).
-- Keyword overlays containing `:`, `,`, `%` or `\` no longer break the FFmpeg filter (#13).
 
 ### Added
 
