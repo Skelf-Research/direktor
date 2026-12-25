@@ -106,6 +106,7 @@ def generate_audio(text: str, temp_dir: str | os.PathLike[str]) -> Path:
                 str(audio_file),
             ],
             cwd=temp_path,
+            timeout=get_settings().ffmpeg_timeout or None,
         )
     except Exception as e:
         raise AudioGenerationError(f"FFmpeg concatenation failed: {e}") from e
