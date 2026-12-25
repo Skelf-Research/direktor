@@ -66,7 +66,11 @@ direktor input.txt --output ./videos --keywords-file keywords.json
 direktor input.txt --no-optimize --temp-dir /tmp/direktor --clean
 ```
 
-See `direktor --help` for all options. A keywords file must be a JSON list of
+See `direktor --help` for all options. Keyword overlays are off by default.
+To add them, pass `--keywords-file` on the CLI or `keywords=` in Python.
+An empty list (`[]`) leaves overlays off.
+
+A keywords file must be a JSON list of
 `[keyword, start, end]` entries, with finite numeric times and `start < end`.
 Invalid files are reported before the pipeline starts, with the filename and
 entry number where applicable.

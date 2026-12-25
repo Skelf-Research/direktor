@@ -59,8 +59,9 @@ def _run_full_pipeline(
     sample_input: Path,
     tmp_path: Path,
     output_dir: Path | None,
-) -> PipelineResult:
-    """Run the full pipeline with all external APIs mocked."""
+    **options: Any,
+) -> tuple[PipelineResult, list[str]]:
+    """Run the mocked pipeline and return its result and final FFmpeg command."""
     openai_client = _fake_openai_client(
         "RoboGPT enables natural language interaction with robots."
     )
@@ -107,31 +108,58 @@ def _run_full_pipeline(
         patch("direktor.core.utils.requests.get", side_effect=_fake_requests_get),
         patch("direktor.core.audio.run_subprocess", side_effect=_subprocess),
         patch("direktor.core.transcript.run_subprocess", side_effect=_subprocess),
-        patch("direktor.core.video.run_subprocess", side_effect=_subprocess),
+        patch(
+            "direktor.core.video.run_subprocess", side_effect=_subprocess
+        ) as video_run,
     ):
-        return run_pipeline(
+        result = run_pipeline(
             sample_input,
             stage=6,
             output_dir=output_dir,
             temp_dir=tmp_path / "work",
             optimize=False,
+            **options,
         )
+    assert result.success, result.error
+    return result, video_run.call_args.args[0]
 
 
+@pytest.mark.parametrize("options", [{}, {"keywords": []}], ids=["omitted", "empty"])
 def test_full_pipeline(
     env_vars: dict[str, str],
     sample_input: Path,
     tmp_path: Path,
+    options: dict[str, Any],
 ) -> None:
-    """Run the full pipeline with an explicit output directory."""
-    result = _run_full_pipeline(
-        env_vars, sample_input, tmp_path, output_dir=tmp_path / "output"
+    """Omitted or empty keywords should leave the final video free of overlays."""
+    result, command = _run_full_pipeline(
+        env_vars, sample_input, tmp_path, output_dir=tmp_path / "output", **options
     )
 
-    assert result.success
     assert result.output_file is not None
     assert result.output_file.exists()
     assert "video" in result.stages_completed
+    assert "-filter_complex" not in command
+    assert not any("drawtext=" in arg for arg in command)
+
+
+def test_full_pipeline_with_keywords(
+    env_vars: dict[str, str],
+    sample_input: Path,
+    tmp_path: Path,
+) -> None:
+    """Only the requested keyword should appear in the final video."""
+    _, command = _run_full_pipeline(
+        env_vars,
+        sample_input,
+        tmp_path,
+        output_dir=None,
+        keywords=[("Intro", 1.0, 3.0)],
+    )
+
+    filters = command[command.index("-filter_complex") + 1]
+    assert filters.count("drawtext=") == 1
+    assert "between(t,1.0,3.0)" in filters
 
 
 def test_full_pipeline_without_output_dir(
@@ -144,9 +172,8 @@ def test_full_pipeline_without_output_dir(
     Regression test: the default output path is the file ``create_video``
     already wrote, so copying it onto itself raised ``SameFileError``.
     """
-    result = _run_full_pipeline(env_vars, sample_input, tmp_path, output_dir=None)
+    result, _ = _run_full_pipeline(env_vars, sample_input, tmp_path, output_dir=None)
 
-    assert result.success, result.error
     assert result.output_file is not None
     assert result.output_file == tmp_path / "work" / "output.mp4"
     assert result.output_file.exists()
