@@ -157,6 +157,7 @@ def generate_transcript(
                 str(wav_file),
             ],
             cwd=temp_path,
+            timeout=get_settings().ffmpeg_timeout or None,
         )
 
         aws_object_name = f"{file_hash}.wav"

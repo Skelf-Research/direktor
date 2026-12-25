@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     temp_dir_base: str = "temp"
     max_chunk_chars: int = 150
     target_segment_duration: int = 30
+    ffmpeg_timeout: int = 3600
 
     # Logging
     log_level: str = "INFO"
