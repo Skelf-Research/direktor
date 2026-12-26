@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 from collections.abc import Sequence
@@ -26,8 +27,33 @@ def _parse_keywords_file(path: str | None) -> list[tuple[str, float, float]] | N
     """
     if path is None:
         return None
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
-    return [(str(item[0]), float(item[1]), float(item[2])) for item in data]
+    prefix = f"--keywords-file {path}: "
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(prefix + str(exc)) from exc
+    if not isinstance(data, list):
+        raise ValueError(
+            prefix + "must contain a list of [keyword, start, end] entries"
+        )
+    keywords = []
+    for index, item in enumerate(data, start=1):
+        message = (
+            prefix + f"entry {index} must be [keyword, start, end] "
+            "with finite numeric start < end"
+        )
+        if not isinstance(item, list) or len(item) != 3:
+            raise ValueError(message)
+        if isinstance(item[1], bool) or isinstance(item[2], bool):
+            raise ValueError(message)
+        try:
+            start, end = float(item[1]), float(item[2])
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(message) from exc
+        if not math.isfinite(start) or not math.isfinite(end) or start >= end:
+            raise ValueError(message)
+        keywords.append((str(item[0]), start, end))
+    return keywords
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -118,7 +144,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Error: Input file '{args.input_file}' does not exist.", file=sys.stderr)
         return 1
 
-    keywords = _parse_keywords_file(args.keywords_file)
+    try:
+        keywords = _parse_keywords_file(args.keywords_file)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
 
     result: PipelineResult = run_pipeline(
         args.input_file,
