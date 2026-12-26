@@ -2,6 +2,10 @@
 
 from pathlib import Path
 
+import pytest
+
+from direktor.core import video
+from direktor.core.exceptions import VideoCreationError
 from direktor.core.video import _build_drawtext_filter, _escape_filter_path
 
 
@@ -45,3 +49,46 @@ def test_build_drawtext_filter_no_keywords(tmp_path: Path) -> None:
 
     assert filter_string == ""
     assert text_files == []
+
+
+@pytest.mark.parametrize("fail", [False, True], ids=["success", "ffmpeg-failure"])
+def test_create_video_preserves_caller_keyword_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail: bool
+) -> None:
+    """Overlay files live only for the duration of the final FFmpeg call."""
+    existing = tmp_path / "drawtext_keyword_0.txt"
+    existing.write_bytes(b"caller data")
+    overlays: list[Path] = []
+
+    def fake_ffmpeg(command: list[str], *, cwd: Path) -> None:
+        if "-filter_complex" in command:
+            assert existing.read_bytes() == b"caller data"
+            (overlay,) = cwd.glob("*/drawtext_keyword_0.txt")
+            overlays.append(overlay)
+            assert overlay.read_text(encoding="utf-8") == "new keyword"
+            graph = command[command.index("-filter_complex") + 1]
+            assert f"textfile={_escape_filter_path(overlay)}:" in graph
+            if fail:
+                raise RuntimeError("overlay render failed")
+        Path(command[-1]).touch()
+
+    monkeypatch.setattr(video, "run_subprocess", fake_ffmpeg)
+
+    def render() -> Path:
+        return video.create_video(
+            tmp_path / "audio.mp3",
+            [tmp_path / "frame.png"],
+            [{"time": 1.0}],
+            tmp_path,
+            [("new keyword", 0.0, 1.0)],
+        )
+
+    if fail:
+        with pytest.raises(VideoCreationError, match="overlay render failed"):
+            render()
+    else:
+        assert render().is_file()
+
+    assert existing.read_bytes() == b"caller data"
+    assert len(overlays) == 1
+    assert not overlays[0].parent.exists()

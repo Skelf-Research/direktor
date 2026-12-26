@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
+from contextlib import nullcontext
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 from PIL import Image
@@ -156,7 +158,6 @@ def create_video(
     png_images = [_convert_to_png(Path(img), temp_path) for img in image_files]
     concat_file = temp_path / "concat.txt"
     temp_video = temp_path / "temp_video.mp4"
-    keyword_files: list[Path] = []
 
     try:
         _build_concat_file(png_images, image_prompts, concat_file)
@@ -181,9 +182,6 @@ def create_video(
             cwd=temp_path,
         )
 
-        drawtext_filter, keyword_files = _build_drawtext_filter(
-            keywords or [], Path(FONT_PATH), temp_path
-        )
         output_command = [
             "ffmpeg",
             "-i",
@@ -195,14 +193,22 @@ def create_video(
             "-shortest",
             str(output_file),
         ]
-        if drawtext_filter:
-            output_command[-4:-4] = ["-filter_complex", drawtext_filter]
+        with (
+            TemporaryDirectory(dir=temp_path.absolute(), prefix="drawtext-")
+            if keywords
+            else nullcontext()
+        ) as text_dir:
+            if keywords and text_dir is not None:
+                drawtext_filter, _ = _build_drawtext_filter(
+                    keywords, Path(FONT_PATH), Path(text_dir)
+                )
+                output_command[-4:-4] = ["-filter_complex", drawtext_filter]
 
-        run_subprocess(output_command, cwd=temp_path)
+            run_subprocess(output_command, cwd=temp_path)
     except Exception as e:
         raise VideoCreationError(f"Video creation failed: {e}") from e
     finally:
-        for path in [concat_file, temp_video, *keyword_files]:
+        for path in [concat_file, temp_video]:
             try:
                 path.unlink()
             except OSError:
