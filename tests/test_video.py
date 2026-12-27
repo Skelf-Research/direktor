@@ -11,8 +11,11 @@ import pytest
 
 from direktor.core import video
 from direktor.core.exceptions import VideoCreationError
-from direktor.core.video import _build_drawtext_filter, _escape_filter_path, create_video
-
+from direktor.core.video import (
+    _build_drawtext_filter,
+    _escape_filter_path,
+    create_video,
+)
 
 
 @pytest.mark.parametrize(
@@ -96,7 +99,7 @@ def test_create_video_preserves_caller_keyword_file(
     overlays: list[Path] = []
 
     def fake_ffmpeg(command: list[str], *, cwd: Path, timeout: float | None = None) -> None:
-      assert timeout is not None
+        assert timeout is not None
         if "-filter_complex" in command:
             assert existing.read_bytes() == b"caller data"
             (overlay,) = cwd.glob("*/drawtext_keyword_0.txt")
