@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Golden tests for the FFmpeg concat builder (including paths with spaces and quotes, which are now escaped so FFmpeg can open them) and an offline FFmpeg smoke test for `create_video`, run in CI with FFmpeg installed (#2).
 - Six-stage text-to-video pipeline: script generation, audio synthesis, transcript, image prompts, image generation and video composition.
 - Checkpointed stages, so a run can resume from a failed stage or continue after intermediate outputs are edited.
 - `direktor` CLI and Python API, with options for output directory, keyword overlays and running up to a chosen stage.

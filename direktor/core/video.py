@@ -38,6 +38,18 @@ def _convert_to_png(image_file: Path, temp_dir: Path) -> Path:
         return image_file
 
 
+def _escape_concat_path(path: Path) -> str:
+    """Escape a path for a quoted ``file`` entry in a concat script.
+
+    The concat demuxer parses the entry like a shell word: a single quote
+    inside the quoted path must close the quote, be backslash-escaped and
+    reopen it (``'\\''``), otherwise a path such as ``it's a frame.png``
+    is truncated at the quote and FFmpeg cannot open the file. Spaces and
+    backslashes need no escaping inside the quotes.
+    """
+    return path.as_posix().replace("'", "'\\''")
+
+
 def _build_concat_file(
     image_files: Sequence[Path],
     image_prompts: Sequence[dict[str, Any]],
@@ -53,7 +65,7 @@ def _build_concat_file(
         zip(image_files, image_prompts, strict=False)
     ):
         # Use absolute paths with safe=0 so the concat file is unambiguous.
-        lines.append(f"file '{image_file.as_posix()}'")
+        lines.append(f"file '{_escape_concat_path(image_file)}'")
         duration = (
             float(prompt["time"])
             if i == 0
@@ -62,7 +74,7 @@ def _build_concat_file(
         lines.append(f"duration {duration:.3f}")
 
     if image_files:
-        lines.append(f"file '{image_files[-1].as_posix()}'")
+        lines.append(f"file '{_escape_concat_path(image_files[-1])}'")
         lines.append("duration 0.1")
 
     concat_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -171,7 +183,7 @@ def create_video(
                 "0",
                 "-i",
                 str(concat_file),
-                "-vsync",
+                "-fps_mode",
                 "vfr",
                 "-pix_fmt",
                 "yuv420p",

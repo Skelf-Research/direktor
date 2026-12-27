@@ -120,3 +120,6 @@ testpaths = ["tests"]
 python_files = "test_*.py"
 python_functions = "test_*"
 addopts = "--cov=direktor --cov-report=term-missing --cov-report=xml"
+markers = [
+    "ffmpeg: integration test that runs the real ffmpeg/ffprobe binaries (skips when they are not installed)",
+]
