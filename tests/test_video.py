@@ -98,7 +98,12 @@ def test_create_video_preserves_caller_keyword_file(
     existing.write_bytes(b"caller data")
     overlays: list[Path] = []
 
-    def fake_ffmpeg(command: list[str], *, cwd: Path, timeout: float | None = None) -> None:
+    def fake_ffmpeg(
+        command: list[str],
+        *,
+        cwd: Path,
+        timeout: float | None = None,
+    ) -> None:
         assert timeout is not None
         if "-filter_complex" in command:
             assert existing.read_bytes() == b"caller data"
