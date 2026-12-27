@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from openai import OpenAI
-from pydantic import field_validator
+from pydantic import ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from tiktoken import encoding_for_model
 from tiktoken.core import Encoding
@@ -123,7 +123,20 @@ def get_settings() -> Settings:
     """Return the cached, validated application settings."""
     # Pydantic Settings reads values from the environment / .env file, so the
     # apparent missing constructor arguments are resolved at runtime.
-    settings: Settings = Settings()  # type: ignore[call-arg]
+    try:
+        settings: Settings = Settings()  # type: ignore[call-arg]
+    except ValidationError as exc:
+        missing = [
+            str(error["loc"][0]).upper()
+            for error in exc.errors()
+            if error["type"] == "missing" and error["loc"]
+        ]
+        if not missing:
+            raise
+        raise ValueError(
+            f"Missing required environment variables: {', '.join(missing)}. "
+            "Please set these in your .env file or environment (see sample.env)."
+        ) from None
     settings.ensure_valid()
     # Ensure replicate library sees the token if it reads the env var directly.
     if settings.replicate_api_token:
