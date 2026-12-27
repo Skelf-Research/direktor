@@ -91,7 +91,10 @@ def test_build_drawtext_filter_no_keywords(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("fail", [False, True], ids=["success", "ffmpeg-failure"])
 def test_create_video_preserves_caller_keyword_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail: bool
+    env_vars: dict[str, str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fail: bool,
 ) -> None:
     """Overlay files live only for the duration of the final FFmpeg call."""
     existing = tmp_path / "drawtext_keyword_0.txt"
