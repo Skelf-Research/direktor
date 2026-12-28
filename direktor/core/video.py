@@ -18,7 +18,7 @@ from PIL import Image
 from .config import FONT_PATH
 from .exceptions import VideoCreationError
 from .logger import get_logger
-from .settings import get_settings
+from .settings import get_ffmpeg_timeout
 from .utils import run_subprocess
 
 logger = get_logger("video")
@@ -156,7 +156,7 @@ def create_video(
             f"prompts ({len(image_prompts)})."
         )
 
-    ffmpeg_timeout = get_settings().ffmpeg_timeout or None
+    ffmpeg_timeout = get_ffmpeg_timeout()
     png_images = [_convert_to_png(Path(img), temp_path) for img in image_files]
     concat_file = temp_path / "concat.txt"
     temp_video = temp_path / "temp_video.mp4"
