@@ -144,6 +144,51 @@ def test_build_concat_file_no_images(tmp_path: Path) -> None:
     assert concat_file.read_text(encoding="utf-8") == "\n"
 
 
+@pytest.mark.parametrize(
+    ("ffmpeg_version", "frame_sync_args"),
+    [((4, 4), ["-vsync", "vfr"]), ((5, 1), ["-fps_mode", "vfr"])],
+)
+def test_create_video_frame_sync_args_match_ffmpeg_version(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_version: tuple[int, int],
+    frame_sync_args: list[str],
+) -> None:
+    """FFmpeg before 5.1 gets -vsync vfr; 5.1 and later get -fps_mode vfr."""
+    monkeypatch.setattr(video, "_ffmpeg_version", lambda: ffmpeg_version)
+    commands: list[list[str]] = []
+
+    def fake_ffmpeg(command: list[str], *, cwd: Path) -> None:
+        commands.append(command)
+        Path(command[-1]).touch()
+
+    monkeypatch.setattr(video, "run_subprocess", fake_ffmpeg)
+
+    video.create_video(
+        tmp_path / "audio.mp3",
+        [tmp_path / "frame.png"],
+        [{"time": 1.0}],
+        tmp_path,
+    )
+
+    assert commands[0] == [
+        "ffmpeg",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        str(tmp_path / "concat.txt"),
+        *frame_sync_args,
+        "-pix_fmt",
+        "yuv420p",
+        "-vf",
+        "scale=1920:1080:force_original_aspect_ratio=decrease,"
+        "pad=1920:1080:(ow-iw)/2:(oh-ih)/2",
+        str(tmp_path / "temp_video.mp4"),
+    ]
+
+
 @pytest.mark.ffmpeg
 @pytest.mark.skipif(
     shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None,
