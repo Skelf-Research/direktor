@@ -13,7 +13,7 @@ from typing import Any
 
 from .exceptions import AudioGenerationError
 from .logger import get_logger
-from .settings import get_settings
+from .settings import get_ffmpeg_timeout, get_settings
 from .utils import (
     download_file,
     group_sentences,
@@ -106,6 +106,7 @@ def generate_audio(text: str, temp_dir: str | os.PathLike[str]) -> Path:
                 str(audio_file),
             ],
             cwd=temp_path,
+            timeout=get_ffmpeg_timeout(),
         )
     except Exception as e:
         raise AudioGenerationError(f"FFmpeg concatenation failed: {e}") from e

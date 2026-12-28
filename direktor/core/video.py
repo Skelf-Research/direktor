@@ -18,6 +18,7 @@ from PIL import Image
 from .config import FONT_PATH
 from .exceptions import VideoCreationError
 from .logger import get_logger
+from .settings import get_ffmpeg_timeout
 from .utils import run_subprocess
 
 logger = get_logger("video")
@@ -159,6 +160,7 @@ def create_video(
             f"prompts ({len(image_prompts)})."
         )
 
+    ffmpeg_timeout = get_ffmpeg_timeout()
     png_images = [_convert_to_png(Path(img), temp_path) for img in image_files]
     concat_file = temp_path / "concat.txt"
     temp_video = temp_path / "temp_video.mp4"
@@ -185,6 +187,7 @@ def create_video(
                 str(temp_video),
             ],
             cwd=temp_path,
+            timeout=ffmpeg_timeout,
         )
 
         output_command = [
@@ -210,7 +213,7 @@ def create_video(
                 )
                 output_command[-4:-4] = ["-filter_complex", drawtext_filter]
 
-            run_subprocess(output_command, cwd=temp_path)
+            run_subprocess(output_command, cwd=temp_path, timeout=ffmpeg_timeout)
     except Exception as e:
         raise VideoCreationError(f"Video creation failed: {e}") from e
     finally:

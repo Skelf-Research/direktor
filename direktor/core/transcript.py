@@ -16,7 +16,7 @@ from tqdm import tqdm
 
 from .exceptions import TranscriptGenerationError
 from .logger import get_logger
-from .settings import get_settings
+from .settings import get_ffmpeg_timeout, get_settings
 from .utils import run_replicate_model, run_subprocess, split_text, upload_to_r2
 
 logger = get_logger("transcript")
@@ -157,6 +157,7 @@ def generate_transcript(
                 str(wav_file),
             ],
             cwd=temp_path,
+            timeout=get_ffmpeg_timeout(),
         )
 
         aws_object_name = f"{file_hash}.wav"

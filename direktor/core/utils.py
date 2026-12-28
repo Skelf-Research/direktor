@@ -247,7 +247,7 @@ def upload_to_r2(file_path: str | os.PathLike[str], object_name: str) -> str:
 def run_subprocess(
     command: Sequence[str],
     cwd: str | os.PathLike[str] | None = None,
-    timeout: float = 300,
+    timeout: float | None = 300,
     **kwargs: Any,
 ) -> subprocess.CompletedProcess[str]:
     """Run a subprocess command safely with captured output.
@@ -255,7 +255,8 @@ def run_subprocess(
     Args:
         command: Command and arguments to execute.
         cwd: Working directory for the subprocess.
-        timeout: Maximum allowed duration in seconds.
+        timeout: Maximum allowed duration in seconds, or ``None`` for no
+            timeout.
         **kwargs: Extra arguments passed to ``subprocess.run``.
 
     Returns:

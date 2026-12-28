@@ -20,6 +20,7 @@ Direktor is configured primarily through environment variables. This guide cover
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `GPT4_MAX_TOKENS` | `8000` | Maximum tokens per GPT request |
+| `FFMPEG_TIMEOUT` | `3600` | Timeout in seconds for FFmpeg calls; `0` disables the timeout |
 | `AWS_ENDPOINT_URL` | `https://s3.us-west-000.backblazeb2.com` | S3-compatible endpoint (default: Backblaze B2 us-west-000) |
 
 The `AWS_ENDPOINT_URL` default points to Backblaze B2. Override it to use Cloudflare R2 (`https://<account>.r2.cloudflarestorage.com`), Amazon S3 (omit, or `https://s3.<region>.amazonaws.com`), or any other S3-compatible service.
@@ -47,6 +48,7 @@ BARK_MODEL=adirik/styletts2:989cb5ea6d2401314eb30685740cb9f6fd1c9001b8940659b406
 FLUX_MODEL=black-forest-labs/flux-schnell:fe82ca7f3f7efe4ad452c49a31e20d18b31d498bddbc1d61860703e0339406ba
 GPT4_MODEL=gpt-4-vision-preview
 GPT4_MAX_TOKENS=8000
+FFMPEG_TIMEOUT=3600
 
 # Cloud Storage
 AWS_ACCESS_KEY_ID=xxxxxxxxxxxxxxxxxxxx
