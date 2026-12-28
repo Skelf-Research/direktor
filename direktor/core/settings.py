@@ -11,11 +11,14 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
+from dotenv import dotenv_values
 from openai import OpenAI
 from pydantic import ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from tiktoken import encoding_for_model
 from tiktoken.core import Encoding
+
+DEFAULT_FFMPEG_TIMEOUT = 3600
 
 
 class Settings(BaseSettings):
@@ -49,7 +52,7 @@ class Settings(BaseSettings):
     temp_dir_base: str = "temp"
     max_chunk_chars: int = 150
     target_segment_duration: int = 30
-    ffmpeg_timeout: int = 3600
+    ffmpeg_timeout: int = DEFAULT_FFMPEG_TIMEOUT
 
     # Logging
     log_level: str = "INFO"
@@ -117,6 +120,29 @@ class Settings(BaseSettings):
     def replicate_token(self) -> str:
         """Alias for ``replicate_api_token`` used in module code."""
         return self.replicate_api_token
+
+
+def get_ffmpeg_timeout() -> int | None:
+    """Return the FFmpeg timeout in seconds, or ``None`` for no timeout.
+
+    This reads only ``FFMPEG_TIMEOUT`` (from the environment, falling back
+    to the ``.env`` file, defaulting to 3600; ``0`` means no timeout)
+    without constructing :class:`Settings`, so local FFmpeg work such as
+    ``create_video`` does not validate API keys or model names that it
+    does not use.
+    """
+    raw = os.environ.get("FFMPEG_TIMEOUT")
+    if raw is None and Path(".env").is_file():
+        raw = dotenv_values(".env").get("FFMPEG_TIMEOUT")
+    if raw is None:
+        return DEFAULT_FFMPEG_TIMEOUT
+    try:
+        timeout = int(raw)
+    except ValueError:
+        raise ValueError(
+            f"FFMPEG_TIMEOUT must be an integer number of seconds, got {raw!r}."
+        ) from None
+    return timeout or None
 
 
 @lru_cache
