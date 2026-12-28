@@ -7,8 +7,11 @@ This module handles combining audio and images into the final video.
 from __future__ import annotations
 
 import os
+import re
+import subprocess
 from collections.abc import Sequence
 from contextlib import nullcontext
+from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -21,6 +24,40 @@ from .logger import get_logger
 from .utils import run_subprocess
 
 logger = get_logger("video")
+
+
+@lru_cache(maxsize=1)
+def _ffmpeg_version() -> tuple[int, int] | None:
+    """Return the installed FFmpeg ``(major, minor)`` version, if known."""
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-version"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except OSError:
+        return None
+    match = re.search(r"ffmpeg version (\d+)\.(\d+)", result.stdout)
+    if match is None:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def _frame_sync_args() -> list[str]:
+    """Return the variable-frame-rate option the installed FFmpeg accepts.
+
+    ``-fps_mode`` replaced ``-vsync`` in FFmpeg 5.1, and current FFmpeg
+    rejects ``-vsync`` outright, but older releases such as 4.4 do not
+    recognise ``-fps_mode``. The README only requires FFmpeg on PATH, so
+    pick the spelling by version. An unknown version (for example a git
+    build) gets the current spelling.
+    """
+    version = _ffmpeg_version()
+    if version is not None and version < (5, 1):
+        return ["-vsync", "vfr"]
+    return ["-fps_mode", "vfr"]
 
 
 def _convert_to_png(image_file: Path, temp_dir: Path) -> Path:
@@ -183,8 +220,7 @@ def create_video(
                 "0",
                 "-i",
                 str(concat_file),
-                "-fps_mode",
-                "vfr",
+                *_frame_sync_args(),
                 "-pix_fmt",
                 "yuv420p",
                 "-vf",
