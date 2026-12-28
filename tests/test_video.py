@@ -20,17 +20,32 @@ from direktor.core.video import (
 
 @pytest.mark.parametrize(
     ("ffmpeg_timeout", "expected_timeout"),
-    [("12", 12), ("0", None)],
+    [(None, 3600), ("12", 12), ("0", None)],
 )
 def test_create_video_uses_ffmpeg_timeout_setting(
-    env_vars: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    ffmpeg_timeout: str,
+    ffmpeg_timeout: str | None,
     expected_timeout: int | None,
 ) -> None:
-    """FFmpeg calls should use FFMPEG_TIMEOUT, with 0 meaning no timeout."""
-    monkeypatch.setenv("FFMPEG_TIMEOUT", ffmpeg_timeout)
+    """Both FFmpeg calls use FFMPEG_TIMEOUT, with 0 meaning no timeout.
+
+    No API keys and no .env file: reading the timeout must not validate
+    settings that local audio and images do not need.
+    """
+    monkeypatch.chdir(tmp_path)
+    for name in (
+        "REPLICATE_API_TOKEN",
+        "OPENAI_API_KEY",
+        "DISTIL_MODEL",
+        "BARK_MODEL",
+        "FLUX_MODEL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    if ffmpeg_timeout is None:
+        monkeypatch.delenv("FFMPEG_TIMEOUT", raising=False)
+    else:
+        monkeypatch.setenv("FFMPEG_TIMEOUT", ffmpeg_timeout)
     image_file = tmp_path / "image_0.jpg"
     image_file.write_bytes(b"fake image")
 
@@ -45,6 +60,30 @@ def test_create_video_uses_ffmpeg_timeout_setting(
     assert mock_run.call_count == 2
     for call in mock_run.call_args_list:
         assert call.kwargs["timeout"] == expected_timeout
+
+
+def test_create_video_reads_ffmpeg_timeout_from_dotenv(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """FFMPEG_TIMEOUT in .env still applies, without any API keys."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("FFMPEG_TIMEOUT", raising=False)
+    (tmp_path / ".env").write_text("FFMPEG_TIMEOUT=12\n", encoding="utf-8")
+    image_file = tmp_path / "image_0.jpg"
+    image_file.write_bytes(b"fake image")
+
+    with patch("direktor.core.video.run_subprocess") as mock_run:
+        create_video(
+            tmp_path / "audio.mp3",
+            [image_file],
+            [{"time": 0}],
+            tmp_path,
+        )
+
+    assert mock_run.call_count == 2
+    for call in mock_run.call_args_list:
+        assert call.kwargs["timeout"] == 12
 
 
 def test_escape_filter_path_windows_font_path() -> None:
@@ -91,12 +130,13 @@ def test_build_drawtext_filter_no_keywords(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("fail", [False, True], ids=["success", "ffmpeg-failure"])
 def test_create_video_preserves_caller_keyword_file(
-    env_vars: dict[str, str],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     fail: bool,
 ) -> None:
     """Overlay files live only for the duration of the final FFmpeg call."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("FFMPEG_TIMEOUT", raising=False)
     existing = tmp_path / "drawtext_keyword_0.txt"
     existing.write_bytes(b"caller data")
     overlays: list[Path] = []
@@ -107,7 +147,7 @@ def test_create_video_preserves_caller_keyword_file(
         cwd: Path,
         timeout: float | None = None,
     ) -> None:
-        assert timeout is not None
+        assert timeout == 3600
         if "-filter_complex" in command:
             assert existing.read_bytes() == b"caller data"
             (overlay,) = cwd.glob("*/drawtext_keyword_0.txt")
