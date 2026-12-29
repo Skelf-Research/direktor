@@ -7,8 +7,11 @@ This module handles combining audio and images into the final video.
 from __future__ import annotations
 
 import os
+import re
+import subprocess
 from collections.abc import Sequence
 from contextlib import nullcontext
+from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -22,6 +25,40 @@ from .settings import get_ffmpeg_timeout
 from .utils import run_subprocess
 
 logger = get_logger("video")
+
+
+@lru_cache(maxsize=1)
+def _ffmpeg_version() -> tuple[int, int] | None:
+    """Return the installed FFmpeg ``(major, minor)`` version, if known."""
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-version"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except OSError:
+        return None
+    match = re.search(r"ffmpeg version (\d+)\.(\d+)", result.stdout)
+    if match is None:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def _frame_sync_args() -> list[str]:
+    """Return the variable-frame-rate option the installed FFmpeg accepts.
+
+    ``-fps_mode`` replaced ``-vsync`` in FFmpeg 5.1, and current FFmpeg
+    rejects ``-vsync`` outright, but older releases such as 4.4 do not
+    recognise ``-fps_mode``. The README only requires FFmpeg on PATH, so
+    pick the spelling by version. An unknown version (for example a git
+    build) gets the current spelling.
+    """
+    version = _ffmpeg_version()
+    if version is not None and version < (5, 1):
+        return ["-vsync", "vfr"]
+    return ["-fps_mode", "vfr"]
 
 
 def _convert_to_png(image_file: Path, temp_dir: Path) -> Path:
@@ -39,6 +76,18 @@ def _convert_to_png(image_file: Path, temp_dir: Path) -> Path:
         return image_file
 
 
+def _escape_concat_path(path: Path) -> str:
+    """Escape a path for a quoted ``file`` entry in a concat script.
+
+    The concat demuxer parses the entry like a shell word: a single quote
+    inside the quoted path must close the quote, be backslash-escaped and
+    reopen it (``'\\''``), otherwise a path such as ``it's a frame.png``
+    is truncated at the quote and FFmpeg cannot open the file. Spaces and
+    backslashes need no escaping inside the quotes.
+    """
+    return path.as_posix().replace("'", "'\\''")
+
+
 def _build_concat_file(
     image_files: Sequence[Path],
     image_prompts: Sequence[dict[str, Any]],
@@ -54,7 +103,7 @@ def _build_concat_file(
         zip(image_files, image_prompts, strict=False)
     ):
         # Use absolute paths with safe=0 so the concat file is unambiguous.
-        lines.append(f"file '{image_file.as_posix()}'")
+        lines.append(f"file '{_escape_concat_path(image_file)}'")
         duration = (
             float(prompt["time"])
             if i == 0
@@ -63,7 +112,7 @@ def _build_concat_file(
         lines.append(f"duration {duration:.3f}")
 
     if image_files:
-        lines.append(f"file '{image_files[-1].as_posix()}'")
+        lines.append(f"file '{_escape_concat_path(image_files[-1])}'")
         lines.append("duration 0.1")
 
     concat_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -178,8 +227,7 @@ def create_video(
                 "0",
                 "-i",
                 str(concat_file),
-                "-vsync",
-                "vfr",
+                *_frame_sync_args(),
                 "-pix_fmt",
                 "yuv420p",
                 "-vf",
