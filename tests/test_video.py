@@ -1,9 +1,14 @@
-"""Tests for video creation helpers."""
+"""
+Tests for video creation.
+"""
+
+from __future__ import annotations
 
 import shutil
 import subprocess
 import wave
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from PIL import Image
@@ -14,6 +19,7 @@ from direktor.core.video import (
     _build_concat_file,
     _build_drawtext_filter,
     _escape_filter_path,
+  create_video,
 )
 
 
@@ -61,14 +67,24 @@ def test_build_drawtext_filter_no_keywords(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("fail", [False, True], ids=["success", "ffmpeg-failure"])
 def test_create_video_preserves_caller_keyword_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fail: bool,
 ) -> None:
     """Overlay files live only for the duration of the final FFmpeg call."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("FFMPEG_TIMEOUT", raising=False)
     existing = tmp_path / "drawtext_keyword_0.txt"
     existing.write_bytes(b"caller data")
     overlays: list[Path] = []
 
-    def fake_ffmpeg(command: list[str], *, cwd: Path) -> None:
+    def fake_ffmpeg(
+        command: list[str],
+        *,
+        cwd: Path,
+        timeout: float | None = None,
+    ) -> None:
+        assert timeout == 3600
         if "-filter_complex" in command:
             assert existing.read_bytes() == b"caller data"
             (overlay,) = cwd.glob("*/drawtext_keyword_0.txt")

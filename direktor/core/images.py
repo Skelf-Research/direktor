@@ -85,13 +85,17 @@ def generate_image_prompts(
 
 
 def generate_images(
-    prompts: list[dict[str, Any]], temp_dir: str | os.PathLike[str]
+    prompts: list[dict[str, Any]],
+    temp_dir: str | os.PathLike[str],
+    overwrite: bool = False,
 ) -> list[Path]:
     """Generate images from prompts using the FLUX model.
 
     Args:
         prompts: List of image prompts with timestamps.
         temp_dir: Temporary directory for output files.
+        overwrite: Regenerate images that already exist instead of reusing
+            them (used when the pipeline runs with ``resume=False``).
 
     Returns:
         List of paths to generated image files.
@@ -103,7 +107,7 @@ def generate_images(
 
     for i, prompt in enumerate(tqdm(prompts, desc="Generating images")):
         image_file = image_dir / f"image_{i}.webp"
-        if image_file.exists():
+        if image_file.exists() and not overwrite:
             image_files.append(image_file)
             continue
 

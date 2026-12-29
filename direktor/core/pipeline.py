@@ -26,12 +26,6 @@ logger = get_logger("pipeline")
 
 ProgressCallback = Callable[[str, int], None]
 
-DEFAULT_KEYWORDS: list[tuple[str, float, float]] = [
-    ("Direktor", 0.0, 5.0),
-    ("AI Video", 5.0, 10.0),
-    ("Automation", 10.0, 15.0),
-]
-
 
 @dataclass
 class PipelineResult:
@@ -106,7 +100,8 @@ def main(
         stage: Stage to run up to (1-6). Previous outputs must exist for
             stages greater than 1.
         keywords: Optional list of ``(keyword, start_time, end_time)`` tuples
-            for video overlays.
+            for video overlays. Omit this argument or pass an empty list
+            to leave overlays off.
         output_dir: Directory for the final output. Defaults to the temporary
             working directory.
         temp_dir: Temporary working directory. Defaults to a hashed directory
@@ -202,7 +197,7 @@ def main(
             else:
                 with prompts_file.open(encoding="utf-8") as f:
                     image_prompts = json.load(f)
-                generate_images(image_prompts, working_dir)
+                generate_images(image_prompts, working_dir, overwrite=not resume)
             stages_completed.append("images")
 
         # Stage 6: Create video
@@ -215,13 +210,14 @@ def main(
                 with prompts_file.open(encoding="utf-8") as f:
                     image_prompts = json.load(f)
                 image_files = _collect_image_files(image_dir)
-                overlay_keywords = keywords or DEFAULT_KEYWORDS
+                overlay_keywords = keywords or []
                 output_file = create_video(
                     audio_file,
                     image_files,
                     image_prompts,
                     working_dir,
                     overlay_keywords,
+                    overwrite=not resume,
                 )
                 if output_file.resolve() != final_output.resolve():
                     shutil.copy2(output_file, final_output)

@@ -21,6 +21,7 @@ from PIL import Image
 from .config import FONT_PATH
 from .exceptions import VideoCreationError
 from .logger import get_logger
+from .settings import get_ffmpeg_timeout
 from .utils import run_subprocess
 
 logger = get_logger("video")
@@ -173,6 +174,7 @@ def create_video(
     image_prompts: Sequence[dict[str, Any]],
     temp_dir: str | os.PathLike[str],
     keywords: Sequence[tuple[str, float, float]] | None = None,
+    overwrite: bool = False,
 ) -> Path:
     """Create a video from audio and images with optional keyword overlays.
 
@@ -183,6 +185,9 @@ def create_video(
         temp_dir: Temporary directory for intermediate files.
         keywords: Optional sequence of ``(keyword, start_time, end_time)``
             tuples for overlays.
+        overwrite: Re-render even if ``output.mp4`` already exists instead
+            of returning it (used when the pipeline runs with
+            ``resume=False``).
 
     Returns:
         Path to the output video file.
@@ -194,7 +199,7 @@ def create_video(
     audio_path = Path(audio_file)
     output_file = temp_path / "output.mp4"
 
-    if output_file.exists():
+    if output_file.exists() and not overwrite:
         logger.info("Video already exists: %s", output_file)
         return output_file
 
@@ -204,6 +209,7 @@ def create_video(
             f"prompts ({len(image_prompts)})."
         )
 
+    ffmpeg_timeout = get_ffmpeg_timeout()
     png_images = [_convert_to_png(Path(img), temp_path) for img in image_files]
     concat_file = temp_path / "concat.txt"
     temp_video = temp_path / "temp_video.mp4"
@@ -214,6 +220,7 @@ def create_video(
         run_subprocess(
             [
                 "ffmpeg",
+                "-y",
                 "-f",
                 "concat",
                 "-safe",
@@ -228,10 +235,12 @@ def create_video(
                 str(temp_video),
             ],
             cwd=temp_path,
+            timeout=ffmpeg_timeout,
         )
 
         output_command = [
             "ffmpeg",
+            "-y",
             "-i",
             str(temp_video),
             "-i",
@@ -252,7 +261,7 @@ def create_video(
                 )
                 output_command[-4:-4] = ["-filter_complex", drawtext_filter]
 
-            run_subprocess(output_command, cwd=temp_path)
+            run_subprocess(output_command, cwd=temp_path, timeout=ffmpeg_timeout)
     except Exception as e:
         raise VideoCreationError(f"Video creation failed: {e}") from e
     finally:
