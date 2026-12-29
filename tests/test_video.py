@@ -19,7 +19,7 @@ from direktor.core.video import (
     _build_concat_file,
     _build_drawtext_filter,
     _escape_filter_path,
-      create_video,
+        create_video,
 )
 
 
@@ -243,7 +243,12 @@ def test_create_video_frame_sync_args_match_ffmpeg_version(
     monkeypatch.setattr(video, "_ffmpeg_version", lambda: ffmpeg_version)
     commands: list[list[str]] = []
 
-    def fake_ffmpeg(command: list[str], *, cwd: Path, timeout: float | None = None) -> None:
+    def fake_ffmpeg(
+        command: list[str],
+        *,
+        cwd: Path,
+        timeout: float | None = None,
+    ) -> None:
         commands.append(command)
         Path(command[-1]).touch()
 
