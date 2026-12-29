@@ -19,7 +19,6 @@ from direktor.core.video import (
     _build_concat_file,
     _build_drawtext_filter,
     _escape_filter_path,
-        create_video,
 )
 
 
@@ -55,7 +54,7 @@ def test_create_video_uses_ffmpeg_timeout_setting(
     image_file.write_bytes(b"fake image")
 
     with patch("direktor.core.video.run_subprocess") as mock_run:
-        create_video(
+        video.create_video(
             tmp_path / "audio.mp3",
             [image_file],
             [{"time": 0}],
@@ -79,7 +78,7 @@ def test_create_video_reads_ffmpeg_timeout_from_dotenv(
     image_file.write_bytes(b"fake image")
 
     with patch("direktor.core.video.run_subprocess") as mock_run:
-        create_video(
+        video.create_video(
             tmp_path / "audio.mp3",
             [image_file],
             [{"time": 0}],
