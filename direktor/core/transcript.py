@@ -160,18 +160,31 @@ def generate_transcript(
             timeout=get_ffmpeg_timeout(),
         )
 
-        aws_object_name = f"{file_hash}.wav"
-        audio_url = upload_to_r2(wav_file, aws_object_name)
-
-        input_data = {
-            "audio": audio_url,
-            "task": "transcribe",
-            "language": "english",
-            "timestamp": "chunk",
-        }
-        transcript: dict[str, Any] = run_replicate_model(
-            get_settings().distil_model, input_data
-        )
+        settings = get_settings()
+        if settings.aws_bucket_name:
+            # S3/R2 is configured: keep the upload + presigned URL path.
+            audio_input: Any = upload_to_r2(wav_file, f"{file_hash}.wav")
+            input_data = {
+                "audio": audio_input,
+                "task": "transcribe",
+                "language": "english",
+                "timestamp": "chunk",
+            }
+            transcript: dict[str, Any] = run_replicate_model(
+                settings.distil_model, input_data
+            )
+        else:
+            # No bucket configured: pass the WAV file handle straight to
+            # Replicate, which accepts a file object for file inputs. The
+            # handle must stay open for the duration of the call.
+            with wav_file.open("rb") as audio_handle:
+                input_data = {
+                    "audio": audio_handle,
+                    "task": "transcribe",
+                    "language": "english",
+                    "timestamp": "chunk",
+                }
+                transcript = run_replicate_model(settings.distil_model, input_data)
 
         with transcript_file.open("w", encoding="utf-8") as f:
             json.dump(transcript, f)
