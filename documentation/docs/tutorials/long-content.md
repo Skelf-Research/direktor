@@ -62,12 +62,13 @@ Clean up your document before processing:
 ```python
 import re
 
+
 def preprocess_document(text):
     # Remove excessive whitespace
-    text = re.sub(r'\n{3,}', '\n\n', text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
 
     # Remove page numbers and headers
-    text = re.sub(r'Page \d+', '', text)
+    text = re.sub(r"Page \d+", "", text)
 
     # Normalize quotes
     text = text.replace('"', '"').replace('"', '"')
@@ -100,6 +101,7 @@ from direktor.core.utils import create_temp_dir, split_text
 from direktor.core.config import GPT4_MAX_TOKENS
 from tqdm import tqdm
 
+
 def process_with_progress(input_file):
     temp_dir = create_temp_dir(input_file)
 
@@ -122,6 +124,7 @@ Estimate API costs before processing:
 
 ```python
 from direktor.core.config import encoding
+
 
 def estimate_cost(text):
     tokens = len(encoding.encode(text))
@@ -146,6 +149,7 @@ def estimate_cost(text):
     print(f"  Images ({num_images}): ${image_cost:.2f}")
     print(f"  Total estimate: ${gpt_cost + image_cost:.2f}")
 
+
 with open("long_doc.txt", "r") as f:
     estimate_cost(f.read())
 ```
@@ -157,6 +161,7 @@ For very large documents:
 ```python
 import gc
 
+
 def process_in_batches(input_file, batch_size=5):
     """Process document in batches to manage memory."""
 
@@ -166,6 +171,7 @@ def process_in_batches(input_file, batch_size=5):
 
         # Run stage
         from direktor import generate_video
+
         generate_video(input_file, stage=stage)
 
         # Force garbage collection between stages

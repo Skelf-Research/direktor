@@ -13,6 +13,7 @@ from direktor.core.images import generate_image_prompts, generate_images
 from direktor.core.video import create_video
 from direktor.core.utils import create_temp_dir
 
+
 def custom_pipeline(input_file, custom_script):
     """Run pipeline with a custom script."""
     temp_dir = create_temp_dir(input_file)
@@ -31,6 +32,7 @@ def custom_pipeline(input_file, custom_script):
     video = create_video(audio_file, images, prompts, temp_dir)
     return video
 
+
 # Use with custom script
 my_script = """
 Hey everyone! Today I'm going to share something amazing with you.
@@ -47,15 +49,16 @@ import json
 from direktor.core.images import generate_images
 from direktor.core.utils import create_temp_dir
 
+
 def add_style_to_prompts(prompts, style):
     """Add a consistent style to all prompts."""
     styled_prompts = []
     for prompt in prompts:
-        styled_prompts.append({
-            "time": prompt["time"],
-            "prompt": f"{prompt['prompt']}, {style}"
-        })
+        styled_prompts.append(
+            {"time": prompt["time"], "prompt": f"{prompt['prompt']}, {style}"}
+        )
     return styled_prompts
+
 
 # Load existing prompts
 with open("temp/abc123/image_prompts.json", "r") as f:
@@ -85,6 +88,7 @@ import uuid
 app = Flask(__name__)
 jobs = {}
 
+
 def process_video(job_id, text):
     """Background video processing."""
     try:
@@ -98,6 +102,7 @@ def process_video(job_id, text):
     except Exception as e:
         jobs[job_id] = {"status": "failed", "error": str(e)}
 
+
 @app.route("/generate", methods=["POST"])
 def start_generation():
     text = request.json.get("text")
@@ -108,6 +113,7 @@ def start_generation():
     thread.start()
 
     return jsonify({"job_id": job_id})
+
 
 @app.route("/status/<job_id>")
 def check_status(job_id):
@@ -120,21 +126,19 @@ def check_status(job_id):
 import requests
 from direktor import generate_video
 
+
 def generate_with_webhook(input_file, webhook_url):
     """Generate video and notify via webhook."""
     try:
         generate_video(input_file)
 
-        requests.post(webhook_url, json={
-            "status": "success",
-            "input_file": input_file
-        })
+        requests.post(webhook_url, json={"status": "success", "input_file": input_file})
     except Exception as e:
-        requests.post(webhook_url, json={
-            "status": "failed",
-            "input_file": input_file,
-            "error": str(e)
-        })
+        requests.post(
+            webhook_url,
+            json={"status": "failed", "input_file": input_file, "error": str(e)},
+        )
+
 
 generate_with_webhook("article.txt", "https://example.com/webhook")
 ```
@@ -148,25 +152,27 @@ import re
 from direktor import generate_video
 from direktor.core.narrative import optimize_content
 
+
 def preprocess_content(text):
     """Custom content preprocessing."""
 
     # Remove URLs
-    text = re.sub(r'http\S+', '', text)
+    text = re.sub(r"http\S+", "", text)
 
     # Remove citations like [1], [2]
-    text = re.sub(r'\[\d+\]', '', text)
+    text = re.sub(r"\[\d+\]", "", text)
 
     # Expand abbreviations
     abbreviations = {
         "AI": "artificial intelligence",
         "ML": "machine learning",
-        "NLP": "natural language processing"
+        "NLP": "natural language processing",
     }
     for abbr, full in abbreviations.items():
-        text = re.sub(rf'\b{abbr}\b', full, text)
+        text = re.sub(rf"\b{abbr}\b", full, text)
 
     return text
+
 
 # Read and preprocess
 with open("technical_article.txt", "r") as f:
@@ -188,6 +194,7 @@ generate_video("processed_article.txt")
 ```python
 from openai import OpenAI
 
+
 def translate_and_generate(input_file, target_language="Spanish"):
     """Translate content and generate video."""
 
@@ -202,13 +209,10 @@ def translate_and_generate(input_file, target_language="Spanish"):
         messages=[
             {
                 "role": "system",
-                "content": f"Translate the following text to {target_language}. Maintain the same tone and style."
+                "content": f"Translate the following text to {target_language}. Maintain the same tone and style.",
             },
-            {
-                "role": "user",
-                "content": original_text
-            }
-        ]
+            {"role": "user", "content": original_text},
+        ],
     )
 
     translated_text = response.choices[0].message.content
@@ -220,6 +224,7 @@ def translate_and_generate(input_file, target_language="Spanish"):
 
     # Generate video
     from direktor import generate_video
+
     generate_video(translated_file)
 ```
 
@@ -234,6 +239,7 @@ from direktor.core.config import validate_env_vars
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
 
 def robust_generate(input_file, max_retries=3):
     """Generate video with retry logic."""
@@ -262,6 +268,7 @@ def robust_generate(input_file, max_retries=3):
 
     return False
 
+
 robust_generate("article.txt")
 ```
 
@@ -271,11 +278,13 @@ robust_generate("article.txt")
 import os
 from direktor import generate_video
 
+
 def recover_and_continue(input_file):
     """Detect failed stage and continue from there."""
 
     # Determine output directory
     import hashlib
+
     with open(input_file, "rb") as f:
         file_hash = hashlib.md5(f.read()).hexdigest()
     temp_dir = os.path.join("temp", file_hash)
@@ -287,7 +296,7 @@ def recover_and_continue(input_file):
         3: "transcript.json",
         4: "image_prompts.json",
         5: "images",
-        6: "output.mp4"
+        6: "output.mp4",
     }
 
     last_complete = 0
@@ -306,6 +315,7 @@ def recover_and_continue(input_file):
     next_stage = last_complete + 1
     print(f"Resuming from stage {next_stage}")
     generate_video(input_file, stage=next_stage)
+
 
 recover_and_continue("article.txt")
 ```

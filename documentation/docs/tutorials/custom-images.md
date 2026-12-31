@@ -94,6 +94,7 @@ Override the default prompt generation:
 ```python
 from openai import OpenAI
 
+
 def custom_prompt_generator(text_segment, timestamp):
     """Generate a custom image prompt for a transcript segment."""
     client = OpenAI()
@@ -105,19 +106,13 @@ def custom_prompt_generator(text_segment, timestamp):
                 "role": "system",
                 "content": """Generate an image prompt in a specific style.
                 Style: Cinematic, dramatic lighting, wide angle shot.
-                Format: Scene description only, no meta text."""
+                Format: Scene description only, no meta text.""",
             },
-            {
-                "role": "user",
-                "content": f"Create an image prompt for: {text_segment}"
-            }
-        ]
+            {"role": "user", "content": f"Create an image prompt for: {text_segment}"},
+        ],
     )
 
-    return {
-        "time": timestamp,
-        "prompt": response.choices[0].message.content.strip()
-    }
+    return {"time": timestamp, "prompt": response.choices[0].message.content.strip()}
 ```
 
 ## Image Generation Parameters
@@ -128,10 +123,10 @@ The FLUX model accepts several parameters you can customize:
 input_data = {
     "prompt": "your prompt",
     "num_outputs": 1,
-    "aspect_ratio": "16:9",    # Options: "1:1", "16:9", "9:16", "4:3"
-    "output_format": "webp",    # Options: "webp", "png", "jpg"
-    "output_quality": 80,       # 1-100
-    "seed": 0,                  # For reproducibility
+    "aspect_ratio": "16:9",  # Options: "1:1", "16:9", "9:16", "4:3"
+    "output_format": "webp",  # Options: "webp", "png", "jpg"
+    "output_quality": 80,  # 1-100
+    "seed": 0,  # For reproducibility
 }
 ```
 

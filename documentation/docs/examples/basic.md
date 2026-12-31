@@ -143,12 +143,14 @@ from direktor import generate_video
 
 files = ["article1.txt", "article2.txt", "article3.txt"]
 
+
 def process_file(filepath):
     try:
         generate_video(filepath)
         return f"Success: {filepath}"
     except Exception as e:
         return f"Failed: {filepath} - {e}"
+
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
     results = executor.map(process_file, files)
@@ -168,6 +170,7 @@ import os
 os.environ["GPT4_MODEL"] = "gpt-3.5-turbo"
 
 from direktor import generate_video
+
 generate_video("input.txt")
 ```
 
@@ -180,6 +183,7 @@ import os
 os.environ["GPT4_MAX_TOKENS"] = "4000"
 
 from direktor import generate_video
+
 generate_video("input.txt")
 ```
 
@@ -191,11 +195,13 @@ generate_video("input.txt")
 import os
 import hashlib
 
+
 def get_output_path(input_file):
     """Get the output directory for an input file."""
     with open(input_file, "rb") as f:
         file_hash = hashlib.md5(f.read()).hexdigest()
     return os.path.join("temp", file_hash)
+
 
 input_file = "article.txt"
 output_dir = get_output_path(input_file)
@@ -210,6 +216,7 @@ print(f"Video: {os.path.join(output_dir, 'output.mp4')}")
 import shutil
 import os
 
+
 def export_video(input_file, output_path):
     """Export the generated video to a custom location."""
     output_dir = get_output_path(input_file)
@@ -220,6 +227,7 @@ def export_video(input_file, output_path):
         print(f"Video exported to: {output_path}")
     else:
         print("Video not found. Run the complete pipeline first.")
+
 
 export_video("article.txt", "my_video.mp4")
 ```

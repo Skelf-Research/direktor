@@ -105,6 +105,7 @@ Each module handles a single concern and can be used independently:
 ```python
 # Use just the audio module
 from direktor.core.audio import generate_audio
+
 audio = generate_audio("text", "temp_dir")
 ```
 

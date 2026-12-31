@@ -58,7 +58,7 @@ Script and transcript generation.
 from direktor.core.transcript import (
     generate_podcast_script,
     generate_transcript,
-    aggregate_chunks
+    aggregate_chunks,
 )
 ```
 
@@ -67,10 +67,7 @@ from direktor.core.transcript import (
 Image prompt generation and image creation.
 
 ```python
-from direktor.core.images import (
-    generate_image_prompts,
-    generate_images
-)
+from direktor.core.images import generate_image_prompts, generate_images
 ```
 
 ### [utils](utils.md)
@@ -83,7 +80,7 @@ from direktor.core.utils import (
     run_replicate_model,
     split_text,
     download_file,
-    upload_to_r2
+    upload_to_r2,
 )
 ```
 
@@ -128,18 +125,10 @@ Direktor uses standard Python type hints. Key types include:
 
 ```python
 # Transcript structure
-Transcript = {
-    "chunks": List[{
-        "text": str,
-        "timestamp": List[float, float]
-    }]
-}
+Transcript = {"chunks": List[{"text": str, "timestamp": List[float, float]}]}
 
 # Image prompt structure
-ImagePrompt = {
-    "time": float,
-    "prompt": str
-}
+ImagePrompt = {"time": float, "prompt": str}
 
 # Keyword overlay
 Keyword = Tuple[str, float, float]  # (text, start_time, end_time)
