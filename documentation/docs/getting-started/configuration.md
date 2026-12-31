@@ -21,17 +21,21 @@ Direktor is configured primarily through environment variables. This guide cover
 |----------|---------|-------------|
 | `GPT4_MAX_TOKENS` | `8000` | Maximum tokens per GPT request |
 | `FFMPEG_TIMEOUT` | `3600` | Timeout in seconds for FFmpeg calls; `0` disables the timeout |
-| `AWS_ENDPOINT_URL` | `https://s3.us-west-000.backblazeb2.com` | S3-compatible endpoint (default: Backblaze B2 us-west-000) |
 
-The `AWS_ENDPOINT_URL` default points to Backblaze B2. Override it to use Cloudflare R2 (`https://<account>.r2.cloudflarestorage.com`), Amazon S3 (omit, or `https://s3.<region>.amazonaws.com`), or any other S3-compatible service.
+### Cloud Storage (optional)
 
-### Cloud Storage
+S3/R2 storage is optional. When `AWS_BUCKET_NAME` is unset, stage 3 passes
+the WAV file straight to Replicate for transcription and none of these
+variables are needed. When `AWS_BUCKET_NAME` is set, the WAV is uploaded to
+that bucket first and Replicate is given a presigned URL instead; in that
+mode all four variables below must be set.
 
 | Variable | Description |
 |----------|-------------|
-| `AWS_ACCESS_KEY_ID` | S3/R2 access key |
-| `AWS_SECRET_ACCESS_KEY` | S3/R2 secret key |
-| `AWS_BUCKET_NAME` | Bucket name for audio uploads |
+| `AWS_ACCESS_KEY_ID` | S3/R2 access key (optional; see above) |
+| `AWS_SECRET_ACCESS_KEY` | S3/R2 secret key (optional; see above) |
+| `AWS_ENDPOINT_URL` | S3-compatible endpoint, e.g. Cloudflare R2 (`https://<account>.r2.cloudflarestorage.com`) or Amazon S3 (`https://s3.<region>.amazonaws.com`) (optional; see above) |
+| `AWS_BUCKET_NAME` | Bucket name for audio uploads (optional; leave unset to skip the upload) |
 
 ## Configuration File
 
@@ -50,11 +54,12 @@ GPT4_MODEL=gpt-4-vision-preview
 GPT4_MAX_TOKENS=8000
 FFMPEG_TIMEOUT=3600
 
-# Cloud Storage
-AWS_ACCESS_KEY_ID=xxxxxxxxxxxxxxxxxxxx
-AWS_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-AWS_ENDPOINT_URL=https://xxxxxxxxxx.r2.cloudflarestorage.com
-AWS_BUCKET_NAME=direktor-audio
+# Optional cloud storage. Leave unset to pass the WAV file straight to
+# Replicate; set all four to upload it to your bucket first instead.
+#AWS_ACCESS_KEY_ID=xxxxxxxxxxxxxxxxxxxx
+#AWS_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+#AWS_ENDPOINT_URL=https://xxxxxxxxxx.r2.cloudflarestorage.com
+#AWS_BUCKET_NAME=direktor-audio
 ```
 
 ## Model Selection
