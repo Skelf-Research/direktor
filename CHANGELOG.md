@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- S3/R2 storage is now optional: when `AWS_BUCKET_NAME` is unset, stage 3 passes the WAV file straight to Replicate for transcription instead of uploading it first; when it is set, the existing upload path is kept (#1).
 - Videos no longer get "Direktor / AI Video / Automation" captions by default. Overlays only come from `--keywords-file` or `keywords=` (#12).
 
 ### Fixed
