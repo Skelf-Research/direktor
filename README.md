@@ -35,7 +35,10 @@ uv add direktor
   for it before any paid API calls when stage 2 or later is requested. Stage 1
   (script generation only) does not require FFmpeg.
 - API keys: OpenAI, Replicate
-- S3-compatible storage (Cloudflare R2 recommended)
+- Optional: S3-compatible storage (e.g. Cloudflare R2). Without it, stage 3
+  passes the WAV file straight to Replicate for transcription. Set
+  `AWS_BUCKET_NAME` (plus the other `AWS_*` variables below) only if you want
+  the audio uploaded to your bucket first.
 
 ## Quick Start
 
@@ -151,11 +154,12 @@ BARK_MODEL=suno-ai/bark:b76242b40d67c76ab6742e987628a2a9ac019e11d56ab96c4e91ce03
 FLUX_MODEL=black-forest-labs/flux-schnell
 GPT4_MODEL=gpt-4-turbo-preview
 
-# Storage (S3-compatible)
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_ENDPOINT_URL=https://your-account.r2.cloudflarestorage.com
-AWS_BUCKET_NAME=your_bucket_name
+# Optional storage (S3-compatible). Leave these unset to pass the WAV file
+# straight to Replicate; set all four to upload it to your bucket first.
+#AWS_ACCESS_KEY_ID=your_access_key
+#AWS_SECRET_ACCESS_KEY=your_secret_key
+#AWS_ENDPOINT_URL=https://your-account.r2.cloudflarestorage.com
+#AWS_BUCKET_NAME=your_bucket_name
 ```
 
 ## Development

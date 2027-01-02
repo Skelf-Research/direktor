@@ -78,6 +78,17 @@ def run_replicate_model(
         spinner = Halo(text="Running Replicate model", spinner="dots")
         spinner.start()
 
+    # File-handle inputs are consumed when a prediction is created, so
+    # rewind them before each attempt; otherwise a retry of this function
+    # would send an exhausted (empty) file.
+    for value in input_data.values():
+        seek = getattr(value, "seek", None)
+        if callable(seek):
+            try:
+                seek(0)
+            except (OSError, ValueError):
+                logger.debug("Could not rewind file input %r", value)
+
     try:
         prediction = replicate.predictions.create(model=model, input=input_data)
 
