@@ -42,16 +42,21 @@ def test_aggregate_chunks_single_chunk() -> None:
 
 def _run_generate_transcript(
     tmp_path: Path,
+    *,
+    fail_first_attempt: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any], MagicMock]:
     """Run generate_transcript with FFmpeg, Replicate and S3 mocked.
 
     Returns the transcript, a capture of what ``replicate.predictions.create``
     received as its ``input`` (with a file handle read out while it was still
-    open), and the mock S3 client.
+    open), and the mock S3 client. With ``fail_first_attempt``, the first
+    mocked prediction reads the audio and then raises, so the retry in
+    ``run_replicate_model`` makes a second attempt; ``audio_contents``
+    records the bytes read on every attempt, in order.
     """
     audio_file = tmp_path / "audio.mp3"
     audio_file.write_bytes(b"fake mp3")
-    captured: dict[str, Any] = {}
+    captured: dict[str, Any] = {"audio_contents": []}
 
     def _ffmpeg(command: list[str], **kwargs: Any) -> MagicMock:
         Path(command[-1]).write_bytes(b"fake wav")
@@ -64,6 +69,9 @@ def _run_generate_transcript(
         if hasattr(audio, "read"):
             captured["audio_name"] = Path(audio.name).name
             captured["audio_content"] = audio.read()
+            captured["audio_contents"].append(captured["audio_content"])
+        if fail_first_attempt and len(captured["audio_contents"]) == 1:
+            raise RuntimeError("transient Replicate failure")
         prediction = MagicMock()
         prediction.status = "succeeded"
         prediction.output = {"chunks": [{"text": "hello", "timestamp": [0.0, 1.0]}]}
@@ -118,6 +126,39 @@ def test_generate_transcript_without_bucket_passes_wav_file_handle(
     assert captured["input"]["language"] == "english"
     assert captured["input"]["timestamp"] == "chunk"
     # No S3/R2 upload happens in this mode.
+    captured["boto3_client"].assert_not_called()
+    s3_client.upload_file.assert_not_called()
+
+
+def test_generate_transcript_without_bucket_retry_gets_full_wav_bytes(
+    env_vars: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """A retry after a failed attempt re-reads the full WAV, not an empty file.
+
+    The first mocked prediction reads the WAV handle to exhaustion and then
+    raises; ``run_replicate_model`` rewinds seekable inputs before each
+    attempt, so the second attempt must see the same full bytes again.
+    """
+    for key in [
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY",
+        "AWS_ENDPOINT_URL",
+        "AWS_BUCKET_NAME",
+    ]:
+        monkeypatch.delenv(key, raising=False)
+
+    transcript, captured, s3_client = _run_generate_transcript(
+        tmp_path, fail_first_attempt=True
+    )
+
+    assert transcript["chunks"][0]["text"] == "hello"
+    assert captured["model"] == env_vars["DISTIL_MODEL"]
+    # Two attempts, and the retry got the full WAV bytes again rather than
+    # the exhausted (empty) handle the first attempt left behind.
+    assert captured["audio_contents"] == [b"fake wav", b"fake wav"]
+    # Still no S3/R2 upload in this mode, even across the retry.
     captured["boto3_client"].assert_not_called()
     s3_client.upload_file.assert_not_called()
 
